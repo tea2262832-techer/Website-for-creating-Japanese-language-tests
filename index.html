@@ -1,0 +1,1656 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>縦書き国語文章問題プリント作成ツール</title>
+  <!-- Google Fonts: Noto Serif JP & Noto Sans JP (オフライン時はシステムフォントへフォールバック) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ==========================================================================
+       ベーススタイル・変数定義
+       ========================================================================== */
+    :root {
+      --primary-color: #1e40af;
+      --primary-hover: #1e3a8a;
+      --accent-color: #059669;
+      --accent-hover: #047857;
+      --bg-ui: #f1f5f9;
+      --card-bg: #ffffff;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --border-color: #cbd5e1;
+      --font-sans: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+      /* 教科書体・UDデジタル教科書体を最優先し、未インストール環境ではKlee Oneや明朝体へフォールバック */
+      --font-textbook: "UD Digi Kyokasho N-R", "UD デジタル 教科書体 N-R", "UD Digi Kyokasho NK-R", "游教科書体", "YuKyokasho", "YuKyokasho Yoko", "Klee One", "BIZ UDPMincho", "游明朝", "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-ui);
+      color: var(--text-main);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ==========================================================================
+       1. 設定画面 (Setup View) スタイル
+       ========================================================================== */
+    #setup-view {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px 16px 60px;
+    }
+
+    .app-header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .app-header h1 {
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: 0.04em;
+    }
+
+    .app-header p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* 外部連携リンクカード */
+    .gemini-banner {
+      background: linear-gradient(135deg, #eff6ff 0%, #e0e7ff 100%);
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: 0 2px 6px rgba(30, 64, 175, 0.06);
+    }
+
+    .gemini-banner-text h2 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #1e3a8a;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .gemini-banner-text p {
+      font-size: 0.85rem;
+      color: #334155;
+      margin-top: 2px;
+    }
+
+    .btn-gemini {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background-color: #2563eb;
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 10px 18px;
+      border-radius: 8px;
+      transition: background-color 0.2s, transform 0.1s;
+      white-space: nowrap;
+      box-shadow: 0 2px 4px rgba(37, 99, 235, 0.25);
+    }
+
+    .btn-gemini:hover {
+      background-color: #1d4ed8;
+      transform: translateY(-1px);
+    }
+
+    .gemini-url-control {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid #bfdbfe;
+    }
+
+    .gemini-url-control label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #1e3a8a;
+      white-space: nowrap;
+      margin: 0;
+    }
+
+    .gemini-url-control input[type="url"] {
+      flex: 1;
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      padding: 6px 10px;
+      border: 1px solid #93c5fd;
+      border-radius: 6px;
+      background-color: #ffffff;
+      color: #0f172a;
+    }
+
+    .gemini-url-control input[type="url"]:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+    }
+
+    .gemini-save-status {
+      font-size: 0.75rem;
+      color: #047857;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .btn-export-html {
+      background-color: #ffffff;
+      color: #1e3a8a;
+      border: 1px solid #93c5fd;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+
+    .btn-export-html:hover {
+      background-color: #dbeafe;
+      border-color: #2563eb;
+    }
+
+    /* フォームカード */
+    .form-card {
+      background-color: var(--card-bg);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+      border: 1px solid #e2e8f0;
+    }
+
+    .form-toolbar {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .btn-sub {
+      background-color: #f8fafc;
+      border: 1px solid var(--border-color);
+      color: #475569;
+      font-size: 0.8rem;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-sub:hover {
+      background-color: #e2e8f0;
+      color: #0f172a;
+    }
+
+    .form-grid-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 640px) {
+      .form-grid-2col {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    .form-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+
+    label {
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: #1e293b;
+      display: block;
+    }
+
+    .badge-req {
+      background-color: #fee2e2;
+      color: #b91c1c;
+      font-size: 0.72rem;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-left: 6px;
+      font-weight: 700;
+    }
+
+    .badge-opt {
+      background-color: #f1f5f9;
+      color: #64748b;
+      font-size: 0.72rem;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-left: 6px;
+      font-weight: 500;
+    }
+
+    .char-counter {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    input[type="text"],
+    textarea {
+      width: 100%;
+      font-family: var(--font-sans);
+      font-size: 0.95rem;
+      padding: 10px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      color: #0f172a;
+      background-color: #ffffff;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input[type="text"]:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.12);
+    }
+
+    textarea {
+      resize: vertical;
+      line-height: 1.65;
+    }
+
+    .helper-note {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* 氏名表記切り替えラジオボタングループ */
+    .name-label-selector {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+      background-color: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 8px 12px;
+    }
+
+    .radio-option {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: #1e293b;
+      cursor: pointer;
+    }
+
+    .radio-option input[type="radio"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary-color);
+      cursor: pointer;
+    }
+
+    .submit-area {
+      margin-top: 24px;
+      text-align: center;
+    }
+
+    .btn-primary-large {
+      background-color: var(--primary-color);
+      color: #ffffff;
+      font-size: 1.05rem;
+      font-weight: 700;
+      padding: 14px 40px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(30, 64, 175, 0.25);
+      transition: background-color 0.2s, transform 0.1s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-primary-large:hover {
+      background-color: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    /* ==========================================================================
+       2. 問題用紙プレビュー・印刷画面 (Preview View) スタイル
+       ========================================================================== */
+    #preview-view {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-bottom: 40px;
+    }
+
+    /* 画面上部コントロールバー（印刷時非表示） */
+    .preview-toolbar {
+      width: 100%;
+      background-color: #1e293b;
+      color: #ffffff;
+      padding: 12px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    .toolbar-left,
+    .toolbar-center,
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn-back {
+      background-color: #334155;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.15s;
+    }
+
+    .btn-back:hover {
+      background-color: #475569;
+    }
+
+    .size-adjust-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background-color: #0f172a;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+    }
+
+    .size-adjust-group span.label {
+      color: #94a3b8;
+    }
+
+    .btn-tiny {
+      background-color: #334155;
+      color: #ffffff;
+      border: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: bold;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-tiny:hover {
+      background-color: #475569;
+    }
+
+    .btn-print {
+      background-color: var(--accent-color);
+      color: #ffffff;
+      border: none;
+      padding: 9px 22px;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 2px 6px rgba(5, 150, 105, 0.35);
+      transition: background-color 0.15s;
+    }
+
+    .btn-print:hover {
+      background-color: var(--accent-hover);
+    }
+
+    /* 警告バナー（万が一文字数が極端に多い場合の通知） */
+    .overflow-alert {
+      background-color: #fef3c7;
+      color: #92400e;
+      border: 1px solid #f59e0b;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      margin-top: 12px;
+      max-width: 297mm;
+      width: 95%;
+      text-align: center;
+    }
+
+    /* プレビューの外枠ラッパー（画面幅が狭いときに縮小表示するため） */
+    .sheet-wrapper {
+      margin-top: 20px;
+      display: flex;
+      justify-content: center;
+      width: 100%;
+      overflow-x: auto;
+      padding: 8px;
+    }
+
+    /* ==========================================================================
+       3. A4横向き 縦書き国語プリント本体 (297mm × 210mm)
+       ========================================================================== */
+    .a4-landscape-sheet {
+      width: 297mm;
+      height: 210mm;
+      background-color: #ffffff;
+      color: #000000;
+      font-family: var(--font-textbook);
+      padding: 10mm 11mm; /* 上下10mm 左右11mm の余白 */
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+      position: relative;
+      overflow: hidden; /* はみ出し厳禁 */
+
+      /* 縦書き組版の基本設定 */
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      font-feature-settings: "vpal" 0;
+      line-break: strict;
+      word-break: normal;
+
+      /* 内部グリッド構造:
+         縦書き(vertical-rl)における横方向＝ブロック進行方向（右→左）
+         縦方向＝インライン進行方向（上→下） */
+      display: flex;
+      flex-direction: column; /* vertical-rlでは右から左へ並ぶ */
+    }
+
+    /* 半角数字・アルファベットの縦中横ユーティリティ */
+    .tcy {
+      text-combine-upright: all;
+      -webkit-text-combine: horizontal;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* --- 3-1. 右側エリア（ヘッダー領域：タイトル＆氏名欄） --- */
+    .sheet-header-area {
+      flex: 0 0 auto;
+      height: 100%;
+      border-left: 1.5pt solid #000000;
+      padding-left: 3.5mm;
+      margin-left: 3.5mm;
+      display: flex;
+      flex-direction: row; /* vertical-rlでは上から下へ並ぶ */
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .title-block {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 98mm; /* 1行で収める最大長さを確保 */
+      max-height: 98mm;
+      overflow: hidden;
+    }
+
+    .print-title {
+      font-size: 16pt;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      line-height: 1.25;
+      color: #000000;
+      white-space: nowrap; /* タイトルは必ず1行にする */
+    }
+
+    .print-subtitle {
+      font-size: 9pt;
+      font-weight: 400;
+      margin-right: 1.5mm;
+      color: #222222;
+      letter-spacing: 0.06em;
+    }
+
+    /* 学年・組・番号・氏名記入欄（枠線付き・広めに確保） */
+    .student-info-box {
+      border: 1pt solid #000000;
+      padding: 2.5mm 2.8mm;
+      height: 86mm;
+      min-width: 11.5mm;
+      display: flex;
+      flex-direction: row; /* vertical-rlでは上から下へ配置 */
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10pt;
+      letter-spacing: 0.06em;
+    }
+
+    .grade-class-num {
+      display: flex;
+      flex-direction: row; /* 上から下 */
+      align-items: center;
+      gap: 3mm;
+      padding-bottom: 2.5mm;
+      border-bottom: 0.6pt solid #666666;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .blank-space {
+      display: inline-block;
+      height: 5mm;
+    }
+
+    .student-name-field {
+      flex: 1;
+      display: flex;
+      flex-direction: row; /* 上から下 */
+      align-items: center;
+      justify-content: flex-start;
+      padding-top: 3mm;
+      width: 100%;
+    }
+
+    .student-name-label {
+      font-size: 9pt;
+      color: #222222;
+      margin-bottom: 2.5mm;
+    }
+
+    /* --- 3-2. 左側メインエリア（上下2段分割：上＝本文、下＝問題） --- */
+    .sheet-main-area {
+      flex: 1 1 auto;
+      height: 100%;
+      min-width: 0; /* flex縮小許可 */
+      display: flex;
+      flex-direction: row; /* vertical-rlでは上から下へ並ぶ */
+      overflow: hidden;
+    }
+
+    /* 上半分：本文エリア */
+    .passage-section {
+      flex: 1 1 52%; /* 上半分（約52%） */
+      width: 100%;
+      min-height: 0;
+      border-bottom: 1pt solid #000000;
+      padding-bottom: 3.5mm;
+      margin-bottom: 3.5mm;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column; /* 右から左へ流す */
+      position: relative;
+    }
+
+    .section-tag {
+      font-size: 8pt;
+      font-weight: 700;
+      border: 0.75pt solid #000000;
+      padding: 1.5mm 0.8mm;
+      margin-left: 2.5mm;
+      align-self: flex-start;
+      letter-spacing: 0.1em;
+      line-height: 1;
+      flex: 0 0 auto;
+    }
+
+    .passage-content {
+      flex: 1 1 auto;
+      height: 100%;
+      min-width: 0;
+      overflow: hidden;
+      font-size: 10.5pt;
+      line-height: 1.75;
+      letter-spacing: 0.03em;
+      text-align: justify;
+    }
+
+    /* 実際のテキスト幅を正確に計測するための内側ラッパー（縦方向の折り返しを維持） */
+    .vertical-measure-inner {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .passage-content p {
+      margin: 0;
+    }
+
+    .passage-source {
+      flex: 0 0 auto;
+      align-self: flex-end; /* 縦書きでは下端揃え */
+      font-size: 8.5pt;
+      margin-right: 2mm;
+      padding-bottom: 1mm;
+      color: #111111;
+    }
+
+    /* 下半分：問題エリア */
+    .questions-section {
+      flex: 1 1 48%; /* 下半分（約48%） */
+      width: 100%;
+      min-height: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column; /* 右から左へ流す */
+    }
+
+    .questions-content {
+      flex: 1 1 auto;
+      height: 100%;
+      min-width: 0;
+      overflow: hidden;
+      font-size: 10pt;
+      line-height: 1.7;
+      letter-spacing: 0.03em;
+    }
+
+    .questions-content p {
+      margin: 0;
+    }
+
+    /* 設問・選択肢のぶら下げレイアウト（「問一　」「とい一　」「ア　」「あ　」より上に折り返し行が来ないようにする） */
+    .questions-content p.q-hang-row {
+      display: flex;
+      flex-direction: row; /* vertical-rlでは上から下へ配置 */
+      align-items: flex-start;
+      height: 100%;
+    }
+
+    .questions-content .q-prefix {
+      flex: 0 0 auto;
+      white-space: nowrap;
+    }
+
+    .questions-content .q-prefix-ghost {
+      visibility: hidden;
+      user-select: none;
+    }
+
+    .questions-content .q-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      height: 100%;
+    }
+
+    /* 記述式解答欄（直前の設問ラベル直下の位置から行の一番下まで自動伸長） */
+    .questions-content .q-answer-stretch {
+      flex: 1 1 auto;
+      min-height: 0;
+      height: 100%;
+      display: flex;
+      flex-direction: row; /* vertical-rlでは上から下へ配置 */
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .questions-content .q-answer-gap {
+      flex: 1 1 auto;
+    }
+
+    /* 傍線（日本の縦書き国語プリント標準の右側傍線） */
+    .bousen {
+      border-right: 0.9pt solid #000000;
+      padding-right: 0.35mm;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
+
+    .bousen-label {
+      font-size: 0.7em;
+      font-weight: 700;
+      vertical-align: top;
+      margin-right: 0.15mm;
+    }
+
+    .bousen-label {
+      font-size: 0.72em;
+      font-weight: 700;
+      vertical-align: top;
+      margin-right: 0.2mm;
+    }
+
+    /* ==========================================================================
+       4. 印刷用メディアクエリ (@media print)
+       ========================================================================== */
+    @page {
+      size: A4 landscape;
+      margin: 0;
+    }
+
+    @media print {
+      html, body {
+        width: 297mm;
+        height: 210mm;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        overflow: hidden !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      /* 設定画面やツールバーなど印刷不要な要素を完全非表示 */
+      #setup-view,
+      .no-print,
+      .preview-toolbar,
+      .overflow-alert {
+        display: none !important;
+      }
+
+      #preview-view {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 297mm !important;
+        height: 210mm !important;
+      }
+
+      .sheet-wrapper {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 297mm !important;
+        height: 210mm !important;
+        overflow: hidden !important;
+        display: block !important;
+      }
+
+      .a4-landscape-sheet {
+        width: 297mm !important;
+        height: 210mm !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+        transform: none !important; /* 画面縮小ズームをリセット */
+        page-break-after: avoid;
+        page-break-before: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       画面1：設定画面 (Setup View)
+       ======================================================================== -->
+  <div id="setup-view">
+    <header class="app-header">
+      <h1>縦書き国語文章問題プリント作成ツール</h1>
+      <p>横書きの文章・設問を貼り付けるだけで、A4横向きの縦書き国語テスト用紙を自動レイアウトします</p>
+    </header>
+
+    <!-- 1. 外部連携リンク表示エリア -->
+    <section class="gemini-banner" aria-label="外部連携リンク">
+      <div class="gemini-banner-text">
+        <h2>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"/></svg>
+          AIで文章・設問を自動作成する
+        </h2>
+        <p>Geminiスキルを使って、学年や単元に合わせた読解問題と設問を簡単に生成できます。</p>
+      </div>
+      <a id="btn-open-gemini" href="https://gemini.google.com/gem/example-kokugo-print-skill" target="_blank" rel="noopener noreferrer" class="btn-gemini">
+        文章・問題作成用 Geminiスキルを開く
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+      </a>
+      <div class="gemini-url-control">
+        <label for="input-gemini-url">共有URL:</label>
+        <input type="url" id="input-gemini-url" placeholder="https://gemini.google.com/gem/...（貼り付けると自動保存されます）">
+        <span class="gemini-save-status" id="gemini-save-status"></span>
+        <button type="button" id="btn-export-embedded-html" class="btn-export-html" title="入力したURLをHTMLファイル内部に埋め込んで配布用ファイルとして保存します">URL組込済みHTMLを保存</button>
+      </div>
+    </section>
+
+    <!-- 入力フォーム本体 -->
+    <main class="form-card">
+      <div class="form-toolbar">
+        <button type="button" id="btn-load-sample" class="btn-sub">サンプル例文を入力</button>
+        <button type="button" id="btn-clear-form" class="btn-sub">入力をクリア</button>
+      </div>
+
+      <!-- 2. プリント基本情報入力欄 -->
+      <div class="form-grid-2col">
+        <div>
+          <div class="form-label-row">
+            <label for="input-title">プリントのタイトル<span class="badge-req">必須</span></label>
+          </div>
+          <input type="text" id="input-title" placeholder="例：国語 読解練習プリント（一）" value="国語 読解練習プリント（一）">
+        </div>
+        <div>
+          <div class="form-label-row">
+            <label for="input-source">出典・著者名<span class="badge-opt">任意</span></label>
+          </div>
+          <input type="text" id="input-source" placeholder="例：夏目漱石『夢十夜』より" value="夏目漱石『夢十夜』より">
+        </div>
+      </div>
+
+      <!-- 名前記入欄の表記選択 -->
+      <div class="form-group">
+        <div class="form-label-row">
+          <label>名前記入欄の表記</label>
+        </div>
+        <div class="name-label-selector" role="radiogroup" aria-label="名前記入欄の表記選択">
+          <label class="radio-option">
+            <input type="radio" name="name-label-type" value="氏名" checked>
+            <span>氏名</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="name-label-type" value="名前">
+            <span>名前</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="name-label-type" value="なまえ">
+            <span>なまえ</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- 3. 本文入力欄 -->
+      <div class="form-group">
+        <div class="form-label-row">
+          <label for="input-passage">本文（問題文）<span class="badge-req">必須</span></label>
+          <span class="char-counter" id="passage-count">0 文字</span>
+        </div>
+        <textarea id="input-passage" rows="8" placeholder="ここに横書きの文章をコピー＆ペーストしてください。段落の改行はそのまま反映されます。"></textarea>
+        <p class="helper-note">※半角数字（2桁まで）は縦中横として自動整形されます。文字数に応じてフォントサイズが自動調整されます。</p>
+      </div>
+
+      <!-- 4. 設問入力欄 -->
+      <div class="form-group">
+        <div class="form-label-row">
+          <label for="input-questions">設問（問題）<span class="badge-req">必須</span></label>
+          <span class="char-counter" id="questions-count">0 文字</span>
+        </div>
+        <textarea id="input-questions" rows="7" placeholder="ここに横書きの設問をコピー＆ペーストしてください。&#10;例：&#10;問一　傍線部①「……」とはどういうことですか。説明しなさい。&#10;問二　筆者が最も伝えたいことを本文中の言葉を使って二十字以内で書きなさい。"></textarea>
+        <p class="helper-note">※「問一」「問二」や「(1)」「ア・イ・ウ」などの記号も縦書きに最適化して表示します。</p>
+      </div>
+
+      <!-- 5. 実行ボタン -->
+      <div class="submit-area">
+        <button type="button" id="btn-create-print" class="btn-primary-large">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+          プリントを作成
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <!-- ========================================================================
+       画面2：問題用紙プレビュー・印刷画面 (Preview View)
+       ======================================================================== -->
+  <div id="preview-view" class="hidden">
+    <!-- 上部操作バー（印刷時は非表示） -->
+    <div class="preview-toolbar no-print">
+      <div class="toolbar-left">
+        <button type="button" id="btn-back-setup" class="btn-back">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          設定画面に戻る
+        </button>
+      </div>
+
+      <div class="toolbar-center">
+        <div class="size-adjust-group" title="自動調整された本文の文字サイズを微調整します">
+          <span class="label">本文サイズ:</span>
+          <button type="button" class="btn-tiny" id="btn-passage-smaller" aria-label="本文を小さく">－</button>
+          <span id="label-passage-size">10.5pt</span>
+          <button type="button" class="btn-tiny" id="btn-passage-larger" aria-label="本文を大きく">＋</button>
+        </div>
+        <div class="size-adjust-group" title="自動調整された設問の文字サイズを微調整します">
+          <span class="label">設問サイズ:</span>
+          <button type="button" class="btn-tiny" id="btn-questions-smaller" aria-label="設問を小さく">－</button>
+          <span id="label-questions-size">10.0pt</span>
+          <button type="button" class="btn-tiny" id="btn-questions-larger" aria-label="設問を大きく">＋</button>
+        </div>
+      </div>
+
+      <div class="toolbar-right">
+        <button type="button" id="btn-print-sheet" class="btn-print">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          印刷 / PDF保存
+        </button>
+      </div>
+    </div>
+
+    <!-- 極端な文字数超過時の注意メッセージ（印刷時非表示） -->
+    <div id="overflow-warning" class="overflow-alert hidden no-print">
+      ※文字数が非常に多いため最小フォントサイズまで縮小しました。一部が枠内に収まらない場合は、設定画面で文字数を調整してください。
+    </div>
+
+    <!-- A4横向きプリント本体 (297mm × 210mm) -->
+    <div class="sheet-wrapper" id="sheet-wrapper">
+      <article class="a4-landscape-sheet" id="print-sheet" aria-label="縦書き国語問題用紙">
+        
+        <!-- 右側エリア：ヘッダー領域（タイトル＆氏名欄） -->
+        <header class="sheet-header-area">
+          <div class="title-block">
+            <h1 class="print-title" id="render-title">国語 読解練習プリント（一）</h1>
+          </div>
+
+          <div class="student-info-box">
+            <div class="grade-class-num">
+              <span><span class="blank-space"></span>年</span>
+              <span><span class="blank-space"></span>組</span>
+              <span><span class="blank-space"></span>番</span>
+            </div>
+            <div class="student-name-field">
+              <span class="student-name-label" id="render-name-label">氏名</span>
+            </div>
+          </div>
+        </header>
+
+        <!-- 左側メインエリア：上下2段分割 -->
+        <div class="sheet-main-area">
+          
+          <!-- 上半分：本文エリア -->
+          <section class="passage-section" aria-label="問題文">
+            <div class="section-tag">文章</div>
+            <div class="passage-content" id="render-passage"></div>
+            <div class="passage-source" id="render-source"></div>
+          </section>
+
+          <!-- 下半分：設問エリア -->
+          <section class="questions-section" aria-label="設問">
+            <div class="section-tag">問題</div>
+            <div class="questions-content" id="render-questions"></div>
+          </section>
+
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * 縦書き国語文章問題プリント作成ツール - アプリケーションロジック
+     */
+    (function () {
+      'use strict';
+
+      // DOM要素の取得
+      const setupView = document.getElementById('setup-view');
+      const previewView = document.getElementById('preview-view');
+
+      const inputTitle = document.getElementById('input-title');
+      const inputSource = document.getElementById('input-source');
+      const inputPassage = document.getElementById('input-passage');
+      const inputQuestions = document.getElementById('input-questions');
+      const inputGeminiUrl = document.getElementById('input-gemini-url');
+      const btnOpenGemini = document.getElementById('btn-open-gemini');
+      const geminiSaveStatus = document.getElementById('gemini-save-status');
+
+      const passageCountLabel = document.getElementById('passage-count');
+      const questionsCountLabel = document.getElementById('questions-count');
+
+      const renderTitle = document.getElementById('render-title');
+      const renderNameLabel = document.getElementById('render-name-label');
+      const renderSource = document.getElementById('render-source');
+      const renderPassage = document.getElementById('render-passage');
+      const renderQuestions = document.getElementById('render-questions');
+
+      const labelPassageSize = document.getElementById('label-passage-size');
+      const labelQuestionsSize = document.getElementById('label-questions-size');
+      const overflowWarning = document.getElementById('overflow-warning');
+      const sheetWrapper = document.getElementById('sheet-wrapper');
+      const printSheet = document.getElementById('print-sheet');
+
+      // 現在のフォントサイズ状態（pt単位）
+      let currentPassagePt = 10.5;
+      let currentQuestionsPt = 10.0;
+
+      // Gemini共有URLの保存キーとデフォルト値
+      const STORAGE_KEY_GEMINI_URL = 'kokugo_print_gemini_url';
+      const DEFAULT_GEMINI_URL = 'https://gemini.google.com/gem/example-kokugo-print-skill';
+
+      /**
+       * 入力された共有URLをHTMLファイル内部データとして埋め込み、配布用HTMLとしてダウンロードする
+       */
+      function exportHtmlWithEmbeddedUrl() {
+        const targetUrl = inputGeminiUrl.value.trim() || btnOpenGemini.href || DEFAULT_GEMINI_URL;
+        if (!/^https?:\/\//i.test(targetUrl)) {
+          geminiSaveStatus.textContent = '※有効なURLを入力してください';
+          return;
+        }
+
+        // 現在のDOMからクリーンなHTMLソースを生成し、内部のデフォルトURLを置換
+        const cloneDoc = document.documentElement.cloneNode(true);
+        const cloneLink = cloneDoc.querySelector('#btn-open-gemini');
+        const cloneInput = cloneDoc.querySelector('#input-gemini-url');
+        const cloneUrlControl = cloneDoc.querySelector('.gemini-url-control');
+        const cloneStatus = cloneDoc.querySelector('#gemini-save-status');
+        const cloneSetup = cloneDoc.querySelector('#setup-view');
+        const clonePreview = cloneDoc.querySelector('#preview-view');
+
+        if (cloneLink) cloneLink.setAttribute('href', targetUrl);
+        if (cloneInput) cloneInput.setAttribute('value', targetUrl);
+        if (cloneUrlControl) cloneUrlControl.classList.add('hidden');
+        if (cloneStatus) cloneStatus.textContent = '';
+        if (cloneSetup) cloneSetup.classList.remove('hidden');
+        if (clonePreview) clonePreview.classList.add('hidden');
+
+        let htmlSource = '<!DOCTYPE html>\n' + cloneDoc.outerHTML;
+        htmlSource = htmlSource.replace(
+          /const DEFAULT_GEMINI_URL = '[^']*';/,
+          `const DEFAULT_GEMINI_URL = '${targetUrl.replace(/'/g, "\\'")}';`
+        );
+
+        const blob = new Blob([htmlSource], { type: 'text/html;charset=utf-8' });
+        const downloadUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = downloadUrl;
+        a.download = 'kokugo_print_generator.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(downloadUrl);
+
+        geminiSaveStatus.textContent = '✓ URL組込済みHTMLを保存しました';
+      }
+
+      /**
+       * 保存済みのGemini共有URLを読み込み、リンク先に反映する
+       */
+      function initGeminiUrlSetting() {
+        try {
+          const savedUrl = localStorage.getItem(STORAGE_KEY_GEMINI_URL);
+          if (savedUrl && /^https?:\/\//i.test(savedUrl)) {
+            inputGeminiUrl.value = savedUrl;
+            btnOpenGemini.href = savedUrl;
+          } else if (DEFAULT_GEMINI_URL !== 'https://gemini.google.com/gem/example-kokugo-print-skill') {
+            inputGeminiUrl.value = DEFAULT_GEMINI_URL;
+            btnOpenGemini.href = DEFAULT_GEMINI_URL;
+          }
+        } catch (e) {
+          // プライベートブラウジング等でlocalStorageが使えない場合は無視
+        }
+      }
+
+      /**
+       * Gemini共有URL入力時の自動保存・リンク更新
+       */
+      function handleGeminiUrlInput() {
+        const raw = inputGeminiUrl.value.trim();
+        if (!raw) {
+          btnOpenGemini.href = DEFAULT_GEMINI_URL;
+          try {
+            localStorage.removeItem(STORAGE_KEY_GEMINI_URL);
+          } catch (e) {}
+          geminiSaveStatus.textContent = '';
+          return;
+        }
+
+        if (/^https?:\/\//i.test(raw)) {
+          btnOpenGemini.href = raw;
+          try {
+            localStorage.setItem(STORAGE_KEY_GEMINI_URL, raw);
+            geminiSaveStatus.textContent = '✓ 自動保存済み';
+          } catch (e) {
+            geminiSaveStatus.textContent = '✓ 反映済み';
+          }
+        } else {
+          geminiSaveStatus.textContent = '※http(s)://から入力';
+        }
+      }
+
+      // サンプルデータ（日本の教育現場向け標準的な読解問題）
+      const SAMPLE_DATA = {
+        title: '国語 読解練習プリント（一）',
+        source: '夏目漱石『夢十夜』より',
+        passage:
+          '　こんな夢を見た。\n' +
+          '　腕組をして枕元に坐っていると、仰向に寝た女が、静かな声でもう死にますと云う。女は長い髪を枕に敷いて、輪郭の柔らかな瓜実顔をその中に横たえている。真っ白な頬の底に温かい血の色がほどよく差して、唇の色は無論赤い。とうてい死にそうには見えない。しかし女は静かな声で、もう死にますと判然云った。自分も確にこれは死ぬなと思った。そこで、そうかね、もう死ぬのかね、と上から覗き込むようにして聞いて見た。死にますとも、と云いながら、女はぱっちりと眼を開けた。大きな潤のある眼で、長い睫に包まれた中は、ただ一面に真っ黒であった。その真っ黒な眸の奥に、自分の姿が鮮に浮かんでいる。\n' +
+          '　自分は透き徹るほど深く見えるこの黒眼の色沢を眺めて、これでも死ぬのかと思った。それで、ねんごろに枕の傍へ口を付けて、死ぬんじゃなかろうね、大丈夫だろうね、とまた聞き返した。すると女は黒い眼を眠そうに睜ったまま、やっぱり静かな声で、でも、死ぬんですもの、仕方がないわと云った。',
+        questions:
+          '問一　「仰向に寝た女」の様子はどのように描写されていますか。本文中の言葉を使って説明しなさい。\n' +
+          '　　　（　　）\n\n' +
+          '問二　「とうてい死にそうには見えない」とありますが、「自分」がそう感じたのはなぜですか。理由を二十五字以内で書きなさい。\n' +
+          '　　　（　）\n\n' +
+          '問三　「もう死にますと判然云った」の「判然」の読み方をひらがなで書きなさい。\n\n' +
+          '問四　女の「真っ黒な眸の奥」に浮かんでいたものは何ですか。本文から抜き出して答えなさい。\n\n' +
+          '問五　「自分」が「死ぬんじゃなかろうね、大丈夫だろうね」と聞き返したときの心情として最も適切なものを次から一つ選び、記号で答えなさい。\n' +
+          '　ア　女の言葉が嘘であると疑い、真相を問い詰めようとする気持ち。\n' +
+          '　イ　目の前の女が美しく生き生きとしているため、死を信じたくない気持ち。\n' +
+          '　ウ　早く別の場所へ行きたいと思い、女を励まして安心させようとする気持ち。'
+      };
+
+      /**
+       * 文字数カウンターの更新
+       */
+      function updateCharCounts() {
+        passageCountLabel.textContent = `${inputPassage.value.length} 文字`;
+        questionsCountLabel.textContent = `${inputQuestions.value.length} 文字`;
+      }
+
+      /**
+       * サンプルデータの読み込み
+       */
+      function loadSampleData() {
+        inputTitle.value = SAMPLE_DATA.title;
+        inputSource.value = SAMPLE_DATA.source;
+        inputPassage.value = SAMPLE_DATA.passage;
+        inputQuestions.value = SAMPLE_DATA.questions;
+        updateCharCounts();
+      }
+
+      /**
+       * HTMLエスケープ処理
+       */
+      function escapeHtml(str) {
+        return str
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      /**
+       * 設問文から引用箇所（「……」および傍線番号）を自動抽出する
+       */
+      function extractQuotedTargets(questionsText) {
+        const targets = [];
+        const seen = new Set();
+        const quoteRegex = /(?:傍線部?\s*([①-⑳0-9０-９一二三四五六七八九十]+)\s*)?「([^「」\n]{2,60})」/g;
+        let match;
+        while ((match = quoteRegex.exec(questionsText)) !== null) {
+          const label = match[1] || '';
+          const quote = match[2].trim();
+          if (!quote || /^[…・\s　]+$/.test(quote)) continue;
+          if (!seen.has(quote)) {
+            seen.add(quote);
+            targets.push({ quote, label });
+          }
+        }
+        return targets;
+      }
+
+      /**
+       * 横書きテキストを縦書き組版用HTMLに変換する
+       */
+      function formatVerticalText(rawText, isQuestion = false, bousenTargets = []) {
+        if (!rawText || !rawText.trim()) {
+          return '<div class="vertical-measure-inner"><p>（内容が入力されていません）</p></div>';
+        }
+
+        const lines = rawText.replace(/\r\n/g, '\n').split('\n');
+        const usedQuotes = new Set();
+        let lastPrefixHtml = '問一　'; // 直前の設問ラベル（単独解答欄の位置合わせ用）
+        let choiceLeadingSpaces = '　'; // 直前の設問の漢数字位置に合わせた選択肢インデント
+        let prevNonEmptyLine = ''; // 直前の非空行（会話文終わり直後の改行判定用）
+
+        // テキスト部分の縦書き整形（エスケープ＆2桁までの半角英数字・感嘆符の縦中横化）
+        const formatSegment = (str) => {
+          let escaped = escapeHtml(str);
+          escaped = escaped.replace(/(?<![0-9A-Za-z])([0-9A-Za-z]{1,2}|[!?]{1,2})(?![0-9A-Za-z])/g, '<span class="tcy">$1</span>');
+          return escaped;
+        };
+
+        const htmlLines = lines.map((line) => {
+          const trimmed = line.trim();
+          if (trimmed === '') {
+            return '<p><span class="tcy">　</span></p>';
+          }
+
+          if (isQuestion) {
+            // 1. 記述解答欄のみの独立行（「　　　（　　）」）
+            if (/^[　\s]*[（(][　\s]*[）)]$/.test(line)) {
+              return `<p class="q-hang-row"><span class="q-prefix q-prefix-ghost" aria-hidden="true">${lastPrefixHtml}</span><span class="q-answer-stretch"><span>（</span><span class="q-answer-gap"></span><span>）</span></span></p>`;
+            }
+
+            // 2. 設問番号行（「問一　」「とい一　」「とい1　」「(1)　」「①　」「一　」など）
+            const qHeadMatch = trimmed.match(
+              /^((?:(?:問|とい|設問|問題)[一二三四五六七八九十0-9０-９①-⑳]+|[（(][0-9０-９一二三四五六七八九十]+[）)]|[①-⑳])(?:[\s　]+|[、．.])|[一二三四五六七八九十]+[\s　]+)(.*)$/
+            );
+            if (qHeadMatch) {
+              const normalizedPrefix = qHeadMatch[1].replace(/[\s　]+$/, '　');
+              const bodyText = qHeadMatch[2].replace(/^[　\s]*[（(][　\s]*[）)]$/, '（　　　）');
+              lastPrefixHtml = formatSegment(normalizedPrefix);
+
+              // 設問ラベル内の漢数字・数字の開始位置に選択肢記号の高さを合わせる（「問一」→1マス下げ、「とい一」→2マス下げ）
+              const numPos = normalizedPrefix.search(/[一二三四五六七八九十0-9０-９①-⑳]/);
+              choiceLeadingSpaces = '　'.repeat(Math.max(1, numPos));
+
+              return `<p class="q-hang-row"><span class="q-prefix">${lastPrefixHtml}</span><span class="q-body">${formatSegment(bodyText)}</span></p>`;
+            }
+
+            // 3. 選択肢行（「　ア　」「ア　」「　あ　」「あ　」「（ア）」など）
+            const choiceMatch = trimmed.match(
+              /^([（(][アイウエオカキクケコあいうえおかきくけこ][）)][\s　]*|[アイウエオカキクケコあいうえおかきくけこ](?:[\s　]+|[、．.]))(.*)$/
+            );
+            if (choiceMatch) {
+              const normalizedChoicePrefix = choiceLeadingSpaces + choiceMatch[1].replace(/[\s　]+$/, '　');
+              return `<p class="q-hang-row"><span class="q-prefix">${formatSegment(normalizedChoicePrefix)}</span><span class="q-body">${formatSegment(choiceMatch[2])}</span></p>`;
+            }
+          }
+
+          // 傍線マーカーを一時退避（私用領域Unicodeで縦中横変換との干渉を防止）
+          const bousenSlots = [];
+          let workingLine = line;
+
+          if (!isQuestion) {
+            const strippedLine = workingLine.replace(/^[　\s]+/, '');
+            const startsWithDialogue = /^[「『]/.test(strippedLine);
+            const followsDialogueEnd = /[」』][。．]?$/.test(prevNonEmptyLine);
+
+            // 会話文の始まり（「『）および会話文終わりの直後の改行は1マス下げず、それ以外の段落頭のみ1マス字下げする
+            if (startsWithDialogue || followsDialogueEnd) {
+              workingLine = strippedLine;
+            } else {
+              workingLine = '　' + strippedLine;
+            }
+            prevNonEmptyLine = strippedLine;
+
+            // 手動傍線記法 [[テキスト]] の処理
+            workingLine = workingLine.replace(/\[\[([^\[\]\n]+)\]\]/g, (_, inner) => {
+              const token = String.fromCharCode(0xE100 + bousenSlots.length);
+              bousenSlots.push({ text: inner, label: '' });
+              return token;
+            });
+
+            // 設問引用箇所の自動傍線処理
+            for (const target of bousenTargets) {
+              if (usedQuotes.has(target.quote)) continue;
+              const idx = workingLine.indexOf(target.quote);
+              if (idx !== -1) {
+                const token = String.fromCharCode(0xE100 + bousenSlots.length);
+                bousenSlots.push({ text: target.quote, label: target.label });
+                workingLine =
+                  workingLine.slice(0, idx) +
+                  token +
+                  workingLine.slice(idx + target.quote.length);
+                usedQuotes.add(target.quote);
+              }
+            }
+          }
+
+          let formatted = formatSegment(workingLine);
+
+          // 退避した傍線マーカーを復元
+          for (let i = 0; i < bousenSlots.length; i++) {
+            const token = String.fromCharCode(0xE100 + i);
+            const slot = bousenSlots[i];
+            const labelHtml = slot.label ? `<span class="bousen-label">${escapeHtml(slot.label)}</span>` : '';
+            const bousenHtml = `${labelHtml}<span class="bousen">${formatSegment(slot.text)}</span>`;
+            formatted = formatted.replace(token, bousenHtml);
+          }
+
+          return `<p>${formatted}</p>`;
+        });
+
+        // 縦書きの右端→左端の到達位置を1px単位で正確に測るための末尾マーカーを配置
+        return `<div class="vertical-measure-inner">${htmlLines.join('')}<span class="vertical-end-sentinel"></span></div>`;
+      }
+
+      /**
+       * 指定フォントサイズ(pt)と行間をコンテナへ適用し、実適用サイズを返す
+       */
+      function applyTypography(element, ptSize, isPassage, customLineHeight = null) {
+        const clamped = Math.max(6.5, Math.min(22.0, Math.round(ptSize * 10) / 10));
+        const defaultLh = isPassage ? 1.72 : 1.62;
+        element.style.fontSize = `${clamped}pt`;
+        element.style.lineHeight = String(customLineHeight !== null ? customLineHeight : defaultLh);
+        return clamped;
+      }
+
+      /**
+       * コンテンツの実際の占有幅（右端から最終行の左端まで）および高さを厳密に取得する
+       * ※ container.scrollWidth は非超過時も clientWidth と同値になるため混在させない
+       */
+      function measureContentMetrics(container) {
+        const containerRect = container.getBoundingClientRect();
+        const sentinel = container.querySelector('.vertical-end-sentinel');
+        const inner = container.querySelector('.vertical-measure-inner');
+
+        let minLeft = containerRect.right;
+
+        if (sentinel && containerRect.width > 0) {
+          const sentinelRect = sentinel.getBoundingClientRect();
+          if (sentinelRect.left > 0) {
+            minLeft = Math.min(minLeft, sentinelRect.left);
+          }
+        }
+
+        // すべての段落要素の左端を走査し、最も左に到達している位置を特定
+        if (inner) {
+          const children = inner.children;
+          for (let i = 0; i < children.length; i++) {
+            const rect = children[i].getBoundingClientRect();
+            if (rect.width > 0 || rect.height > 0) {
+              minLeft = Math.min(minLeft, rect.left);
+            }
+          }
+        }
+
+        const usedWidth = Math.max(0, containerRect.right - minLeft);
+
+        return {
+          width: usedWidth,
+          height: container.scrollHeight
+        };
+      }
+
+      /**
+       * 縦書きコンテナでコンテンツが有効領域（幅・高さ）をはみ出しているか厳密に判定
+       */
+      function isOverflowing(element, safetyMargin = 4) {
+        if (!element || element.clientWidth <= 0 || element.clientHeight <= 0) return false;
+        const metrics = measureContentMetrics(element);
+        const widthOverflow =
+          element.scrollWidth > element.clientWidth + 1 ||
+          metrics.width > (element.clientWidth - safetyMargin);
+        const heightOverflow = element.scrollHeight > (element.clientHeight + 2);
+        return widthOverflow || heightOverflow;
+      }
+
+      /**
+       * 有効領域の寸法に基づき、二分探索で「絶対にはみ出さない最大のフォントサイズ」と
+       * 「余白を自然に埋める最適な行間」を緻密に算出する
+       */
+      function fitBlockBalanced(element, maxPt, minPt, isPassage) {
+        const availW = element.clientWidth;
+        const availH = element.clientHeight;
+        if (availW <= 0 || availH <= 0) return isPassage ? 10.5 : 10.0;
+
+        // 文章量に応じた基準行間
+        const textLen = element.textContent.replace(/\s/g, '').length;
+        const baseLh = isPassage
+          ? (textLen > 800 ? 1.50 : textLen > 450 ? 1.62 : 1.75)
+          : (textLen > 400 ? 1.48 : textLen > 220 ? 1.58 : 1.68);
+
+        // 1. 二分探索で枠内に収まる最大のフォントサイズを 0.1pt 精度で特定
+        let low = Math.round(minPt * 10);
+        let high = Math.round(maxPt * 10);
+        let bestIntPt = low;
+
+        while (low <= high) {
+          const mid = Math.floor((low + high) / 2);
+          const candidatePt = mid / 10;
+          applyTypography(element, candidatePt, isPassage, baseLh);
+
+          if (!isOverflowing(element, 3)) {
+            bestIntPt = mid;
+            low = mid + 1; // まだ枠内に余裕があるのでさらに大きく試す
+          } else {
+            high = mid - 1; // はみ出たので小さくする
+          }
+        }
+
+        const optimalPt = bestIntPt / 10;
+        applyTypography(element, optimalPt, isPassage, baseLh);
+
+        // 2. 決定したフォントサイズで左側（横幅）に余白が残っている場合、
+        //    二分探索で行間（line-height）を広げて紙面幅の約94%を美しく埋める
+        const targetFillW = availW * 0.94;
+        const currentMetrics = measureContentMetrics(element);
+
+        if (currentMetrics.width < targetFillW && !isOverflowing(element, 3)) {
+          let lhLow = Math.round(baseLh * 100);
+          let lhHigh = 240; // 最大行間 2.40
+          let bestLhInt = lhLow;
+
+          while (lhLow <= lhHigh) {
+            const lhMid = Math.floor((lhLow + lhHigh) / 2);
+            const candidateLh = lhMid / 100;
+            applyTypography(element, optimalPt, isPassage, candidateLh);
+
+            const m = measureContentMetrics(element);
+            if (!isOverflowing(element, 3) && m.width <= targetFillW) {
+              bestLhInt = lhMid;
+              lhLow = lhMid + 2;
+            } else {
+              lhHigh = lhMid - 2;
+            }
+          }
+
+          applyTypography(element, optimalPt, isPassage, bestLhInt / 100);
+        }
+
+        // 3. 最終安全チェック（1pxでも超過していれば確実に収まるまで微調整）
+        let finalPt = optimalPt;
+        while (isOverflowing(element, 3) && finalPt > minPt) {
+          finalPt = Math.max(minPt, Math.round((finalPt - 0.1) * 10) / 10);
+          applyTypography(element, finalPt, isPassage, parseFloat(element.style.lineHeight));
+        }
+
+        return finalPt;
+      }
+
+      /**
+       * タイトルが必ず1行に収まるように文字サイズを自動調整する
+       */
+      function fitTitleSingleLine() {
+        const titleBlock = renderTitle.parentElement;
+        if (!titleBlock) return;
+
+        let fontSize = 16.0;
+        const minSize = 7.0;
+        renderTitle.style.fontSize = `${fontSize}pt`;
+
+        // 縦書きでは縦方向（scrollHeight / clientHeight）が1行の長さになる
+        while (renderTitle.scrollHeight > titleBlock.clientHeight && fontSize > minSize) {
+          fontSize = Math.round((fontSize - 0.3) * 10) / 10;
+          renderTitle.style.fontSize = `${fontSize}pt`;
+        }
+      }
+
+      /**
+       * 文字量に応じてA4横1枚に収まり、かつ不自然な余白が出ないよう自動調整
+       */
+      function autoFitContent() {
+        overflowWarning.classList.add('hidden');
+
+        // 計測精度を保つため一時的にスケール変換を解除してから計測
+        const prevTransform = printSheet.style.transform;
+        printSheet.style.transform = 'none';
+
+        // タイトル1行フィット
+        fitTitleSingleLine();
+
+        // 本文（6.5pt〜18.0pt）・設問（6.5pt〜15.0pt）を二分探索で緻密に算出
+        currentPassagePt = fitBlockBalanced(renderPassage, 18.0, 6.5, true);
+        currentQuestionsPt = fitBlockBalanced(renderQuestions, 15.0, 6.5, false);
+
+        printSheet.style.transform = prevTransform;
+        updateSizeLabels();
+
+        // 最小サイズにしてもまだはみ出す場合は警告表示
+        if (isOverflowing(renderPassage, 1) || isOverflowing(renderQuestions, 1)) {
+          overflowWarning.classList.remove('hidden');
+        }
+      }
+
+      /**
+       * ツールバーのサイズ表示ラベル更新
+       */
+      function updateSizeLabels() {
+        labelPassageSize.textContent = `${currentPassagePt.toFixed(1)}pt`;
+        labelQuestionsSize.textContent = `${currentQuestionsPt.toFixed(1)}pt`;
+      }
+
+      /**
+       * 画面幅がA4横(297mm ≒ 1122px)より狭い場合のプレビュー縮小調整
+       */
+      function adjustPreviewScale() {
+        if (previewView.classList.contains('hidden')) return;
+        const wrapperWidth = sheetWrapper.clientWidth - 24;
+        const sheetPxWidth = printSheet.offsetWidth;
+        if (sheetPxWidth > 0 && wrapperWidth < sheetPxWidth) {
+          const scale = wrapperWidth / sheetPxWidth;
+          printSheet.style.transformOrigin = 'top center';
+          printSheet.style.transform = `scale(${scale})`;
+          sheetWrapper.style.height = `${printSheet.offsetHeight * scale + 20}px`;
+        } else {
+          printSheet.style.transform = 'none';
+          sheetWrapper.style.height = 'auto';
+        }
+      }
+
+      /**
+       * プリント作成・画面切り替え実行
+       */
+      function generateAndShowPreview() {
+        const titleVal = inputTitle.value.trim() || '国語 学習プリント';
+        const sourceVal = inputSource.value.trim();
+        const passageVal = inputPassage.value;
+        const questionsVal = inputQuestions.value;
+        const selectedNameRadio = document.querySelector('input[name="name-label-type"]:checked');
+        const nameLabelVal = selectedNameRadio ? selectedNameRadio.value : '氏名';
+
+        // タイトル反映（描画後にfitTitleSingleLineで1行フィット実行）
+        renderTitle.textContent = titleVal;
+        renderTitle.style.fontSize = '16pt';
+
+        // 名前記入欄のラベル反映
+        renderNameLabel.textContent = nameLabelVal;
+
+        // 出典反映
+        if (sourceVal) {
+          renderSource.textContent = `（${sourceVal}）`;
+          renderSource.classList.remove('hidden');
+        } else {
+          renderSource.textContent = '';
+          renderSource.classList.add('hidden');
+        }
+        // 設問文から引用箇所を自動抽出し、本文に傍線を反映
+        const bousenTargets = extractQuotedTargets(questionsVal);
+        renderPassage.innerHTML = formatVerticalText(passageVal, false, bousenTargets);
+        renderQuestions.innerHTML = formatVerticalText(questionsVal, true);
+
+        // 画面遷移（SPA切り替え）
+        setupView.classList.add('hidden');
+        previewView.classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'instant' });
+
+        // レイアウト描画完了後に自動フォントサイズ調整とプレビュースケール調整を実行
+        requestAnimationFrame(() => {
+          autoFitContent();
+          adjustPreviewScale();
+        });
+
+        // Webフォント読み込み完了後の字形幅変化によるはみ出しも防止
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(() => {
+            if (!previewView.classList.contains('hidden')) {
+              autoFitContent();
+              adjustPreviewScale();
+            }
+          });
+        }
+      }
+
+      /**
+       * 設定画面へ戻る
+       */
+      function backToSetup() {
+        previewView.classList.add('hidden');
+        setupView.classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+
+      // ======================================================================
+      // イベントリスナー登録
+      // ======================================================================
+      inputGeminiUrl.addEventListener('input', handleGeminiUrlInput);
+      document.getElementById('btn-export-embedded-html').addEventListener('click', exportHtmlWithEmbeddedUrl);
+      inputPassage.addEventListener('input', updateCharCounts);
+      inputQuestions.addEventListener('input', updateCharCounts);
+
+      document.getElementById('btn-load-sample').addEventListener('click', loadSampleData);
+
+      document.getElementById('btn-clear-form').addEventListener('click', () => {
+        inputTitle.value = '';
+        inputSource.value = '';
+        inputPassage.value = '';
+        inputQuestions.value = '';
+        updateCharCounts();
+      });
+
+      document.getElementById('btn-create-print').addEventListener('click', generateAndShowPreview);
+      document.getElementById('btn-back-setup').addEventListener('click', backToSetup);
+
+      // 印刷 / PDF保存ボタン
+      document.getElementById('btn-print-sheet').addEventListener('click', () => {
+        window.print();
+      });
+
+      // 手動フォントサイズ微調整ボタン
+      document.getElementById('btn-passage-smaller').addEventListener('click', () => {
+        currentPassagePt = applyTypography(renderPassage, currentPassagePt - 0.5, true);
+        updateSizeLabels();
+      });
+
+      document.getElementById('btn-passage-larger').addEventListener('click', () => {
+        currentPassagePt = applyTypography(renderPassage, currentPassagePt + 0.5, true);
+        updateSizeLabels();
+      });
+
+      document.getElementById('btn-questions-smaller').addEventListener('click', () => {
+        currentQuestionsPt = applyTypography(renderQuestions, currentQuestionsPt - 0.5, false);
+        updateSizeLabels();
+      });
+
+      document.getElementById('btn-questions-larger').addEventListener('click', () => {
+        currentQuestionsPt = applyTypography(renderQuestions, currentQuestionsPt + 0.5, false);
+        updateSizeLabels();
+      });
+
+      window.addEventListener('resize', adjustPreviewScale);
+
+      // 初期起動時に保存済みGemini URLとサンプル例文をセット
+      initGeminiUrlSetting();
+      loadSampleData();
+    })();
+  </script>
+</body>
+</html>
